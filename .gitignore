@@ -1,0 +1,19 @@
+# Gradle & Build
+.gradle/
+build/
+**/build/
+local.properties
+*.log
+
+# IDE
+.idea/
+*.iml
+.kotlin/
+
+# Secrets & Release Binaries
+*.jks
+*.keystore
+keystore.properties
+play-service-account.json
+*.aab
+*.apk
