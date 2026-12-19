@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Disco de reloj / utilidad minimalista -->
+    <path
+        android:fillColor="#1E293B"
+        android:strokeColor="#CBD5E1"
+        android:strokeWidth="3.2"
+        android:pathData="M54,28 A26,26 0 1,1 53.99,28 Z" />
+
+    <!-- Marcas cardinales sutiles -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#64748B"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M54,33 L54,36 M54,72 L54,75 M33,54 L36,54 M72,54 L75,54" />
+
+    <!-- Manecillas limpias -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#E2E8F0"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M54,54 L54,39" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#94A3B8"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M54,54 L66,54" />
+
+    <!-- Eje central -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M54,51 A3,3 0 1,1 53.99,51 Z" />
+</vector>

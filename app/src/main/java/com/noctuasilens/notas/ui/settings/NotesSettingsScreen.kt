@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.FileDownload
@@ -34,7 +35,9 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -87,6 +90,8 @@ import com.noctuasilens.core.design.NoctuaThemeTokens
 import com.noctuasilens.core.design.noctuaColorsFor
 import com.noctuasilens.core.security.BiometricCapability
 import com.noctuasilens.core.security.BiometricLockHelper
+import com.noctuasilens.notas.data.discreet.DiscreetIconManager
+import com.noctuasilens.notas.data.discreet.DiscreetIconMode
 import com.noctuasilens.notas.domain.model.NotesSettings
 import com.noctuasilens.notas.ui.viewmodel.NotesUiState
 import kotlinx.coroutines.Dispatchers
@@ -129,6 +134,7 @@ fun NotesSettingsScreen(
     val biometricCapability = remember(context) { BiometricLockHelper.checkCapability(context) }
     val biometricReady = biometricCapability == BiometricCapability.AVAILABLE
 
+    var discreetMode by remember { mutableStateOf(DiscreetIconManager.getCurrentMode(context)) }
     var showExportPassphraseDialog by remember { mutableStateOf(false) }
     var pendingExportPassphrase by remember { mutableStateOf<CharArray?>(null) }
     var pendingImportBytes by remember { mutableStateOf<ByteArray?>(null) }
@@ -492,6 +498,113 @@ fun NotesSettingsScreen(
                             checkedTrackColor = colors.primary
                         )
                     )
+                }
+            }
+
+            SettingsSectionLabel(title = "Modo Discreto (Ocultar ícono)")
+
+            NoctuaCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VisibilityOff,
+                        contentDescription = null,
+                        tint = colors.primary
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Camuflar ícono y nombre de la app",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary
+                        )
+                        Text(
+                            text = "El lanzador de Android puede tardar 1 a 2 segundos en refrescar el nuevo ícono y nombre.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DiscreetIconMode.entries.forEach { mode ->
+                        val selected = discreetMode == mode
+                        val optionIcon = when (mode) {
+                            DiscreetIconMode.DEFAULT -> Icons.Rounded.Shield
+                            DiscreetIconMode.CALCULATOR -> Icons.Rounded.Calculate
+                            DiscreetIconMode.UTILITY -> Icons.Rounded.Schedule
+                        }
+                        val subtitle = when (mode) {
+                            DiscreetIconMode.DEFAULT -> "Muestra el escudo y pluma oficial de Noctua Notas."
+                            DiscreetIconMode.CALCULATOR -> "Aparece en tu pantalla como 'Calculadora' con ícono gris neutro."
+                            DiscreetIconMode.UTILITY -> "Aparece en tu pantalla como 'Utilidades' con ícono de reloj neutro."
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    if (discreetMode != mode) {
+                                        DiscreetIconManager.applyMode(context, mode)
+                                        discreetMode = mode
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                "Ícono cambiado a ${mode.label}"
+                                            )
+                                        }
+                                    }
+                                },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) {
+                                colors.primary.copy(alpha = 0.14f)
+                            } else {
+                                colors.surfaceElevated
+                            },
+                            border = BorderStroke(
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) colors.primary else colors.border
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = optionIcon,
+                                    contentDescription = null,
+                                    tint = if (selected) colors.primary else colors.textSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = mode.label,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = colors.textPrimary
+                                    )
+                                    Text(
+                                        text = subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary
+                                    )
+                                }
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Seleccionado",
+                                        tint = colors.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
