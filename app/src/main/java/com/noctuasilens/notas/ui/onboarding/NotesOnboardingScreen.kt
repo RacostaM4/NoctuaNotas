@@ -1,5 +1,9 @@
 package com.noctuasilens.notas.ui.onboarding
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -32,6 +36,7 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -57,6 +62,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.noctuasilens.core.design.NoctuaBadge
 import com.noctuasilens.core.design.NoctuaCard
 import com.noctuasilens.core.design.NoctuaPrimaryButton
@@ -65,6 +71,7 @@ import com.noctuasilens.core.design.NoctuaThemeTokens
 import com.noctuasilens.core.design.noctuaColorsFor
 import com.noctuasilens.core.security.BiometricCapability
 import com.noctuasilens.core.security.BiometricLockHelper
+import com.noctuasilens.notas.data.security.AntiPeepingMonitor
 import com.noctuasilens.notas.domain.model.NotesSettings
 import com.noctuasilens.notas.ui.viewmodel.NotesUiState
 
@@ -77,6 +84,7 @@ fun NotesOnboardingScreen(
     onBiometricChanged: (Boolean) -> Unit,
     onAutoLockChanged: (Long) -> Unit,
     onFlagSecureChanged: (Boolean) -> Unit,
+    onAntiPeepingChanged: (Boolean) -> Unit = {},
     onFinish: () -> Unit
 ) {
     val colors = NoctuaThemeTokens.colors
@@ -153,7 +161,8 @@ fun NotesOnboardingScreen(
                             settings = settings,
                             onBiometricChanged = onBiometricChanged,
                             onAutoLockChanged = onAutoLockChanged,
-                            onFlagSecureChanged = onFlagSecureChanged
+                            onFlagSecureChanged = onFlagSecureChanged,
+                            onAntiPeepingChanged = onAntiPeepingChanged
                         )
                     }
                 }
@@ -374,12 +383,21 @@ private fun SecurityStepContent(
     settings: NotesSettings,
     onBiometricChanged: (Boolean) -> Unit,
     onAutoLockChanged: (Long) -> Unit,
-    onFlagSecureChanged: (Boolean) -> Unit
+    onFlagSecureChanged: (Boolean) -> Unit,
+    onAntiPeepingChanged: (Boolean) -> Unit
 ) {
     val colors = NoctuaThemeTokens.colors
     val context = LocalContext.current
     val biometricCapability = remember(context) { BiometricLockHelper.checkCapability(context) }
     val biometricReady = biometricCapability == BiometricCapability.AVAILABLE
+    val antiPeepingSupported = remember(context) { AntiPeepingMonitor.isSupported(context) }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            onAntiPeepingChanged(true)
+        }
+    }
 
     NoctuaBadge(text = "Blindaje inicial")
 
@@ -508,6 +526,60 @@ private fun SecurityStepContent(
             Switch(
                 checked = settings.flagSecureEnabled,
                 onCheckedChange = onFlagSecureChanged,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = colors.onPrimary,
+                    checkedTrackColor = colors.primary
+                )
+            )
+        }
+    }
+
+    NoctuaCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.VisibilityOff,
+                contentDescription = null,
+                tint = colors.primary
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Modo Anti-Miradas (Opcional)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textPrimary
+                )
+                Text(
+                    text = if (antiPeepingSupported) {
+                        "Detecta 100% offline con la cámara frontal si hay 2 o más rostros mirando tu pantalla y la oscurece al instante. Nota: al activarlo consume un poco más de batería y muestra el indicador verde de cámara."
+                    } else {
+                        "Requiere cámara frontal compatible en este dispositivo."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+            }
+            Switch(
+                checked = settings.antiPeepingEnabled && antiPeepingSupported,
+                onCheckedChange = { wantEnable ->
+                    if (!wantEnable) {
+                        onAntiPeepingChanged(false)
+                    } else if (antiPeepingSupported) {
+                        val hasPermission = ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.CAMERA
+                        ) == PackageManager.PERMISSION_GRANTED
+                        if (hasPermission) {
+                            onAntiPeepingChanged(true)
+                        } else {
+                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    }
+                },
+                enabled = antiPeepingSupported || settings.antiPeepingEnabled,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = colors.onPrimary,
                     checkedTrackColor = colors.primary

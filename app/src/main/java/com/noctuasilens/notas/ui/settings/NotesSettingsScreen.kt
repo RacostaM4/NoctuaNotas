@@ -1,5 +1,7 @@
 package com.noctuasilens.notas.ui.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -82,6 +84,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.content.ContextCompat
 import com.noctuasilens.core.design.NoctuaBadge
 import com.noctuasilens.core.design.NoctuaCard
 import com.noctuasilens.core.design.NoctuaPrimaryButton
@@ -92,6 +95,7 @@ import com.noctuasilens.core.security.BiometricCapability
 import com.noctuasilens.core.security.BiometricLockHelper
 import com.noctuasilens.notas.data.discreet.DiscreetIconManager
 import com.noctuasilens.notas.data.discreet.DiscreetIconMode
+import com.noctuasilens.notas.data.security.AntiPeepingMonitor
 import com.noctuasilens.notas.domain.model.NotesSettings
 import com.noctuasilens.notas.ui.viewmodel.NotesUiState
 import kotlinx.coroutines.Dispatchers
@@ -121,6 +125,7 @@ fun NotesSettingsScreen(
     onBiometricChanged: (Boolean) -> Unit,
     onAutoLockChanged: (Long) -> Unit,
     onFlagSecureChanged: (Boolean) -> Unit,
+    onAntiPeepingChanged: (Boolean) -> Unit = {},
     onExportBackup: (CharArray) -> Result<ByteArray>,
     onImportBackup: (ByteArray, CharArray) -> Result<Int>,
     onReplayOnboarding: () -> Unit,
@@ -133,6 +138,18 @@ fun NotesSettingsScreen(
 
     val biometricCapability = remember(context) { BiometricLockHelper.checkCapability(context) }
     val biometricReady = biometricCapability == BiometricCapability.AVAILABLE
+    val antiPeepingSupported = remember(context) { AntiPeepingMonitor.isSupported(context) }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            onAntiPeepingChanged(true)
+        } else {
+            scope.launch {
+                snackbarHostState.showSnackbar("Permiso de cámara requerido para el Modo Anti-Miradas")
+            }
+        }
+    }
 
     var discreetMode by remember { mutableStateOf(DiscreetIconManager.getCurrentMode(context)) }
     var showExportPassphraseDialog by remember { mutableStateOf(false) }
@@ -493,6 +510,60 @@ fun NotesSettingsScreen(
                     Switch(
                         checked = settings.flagSecureEnabled,
                         onCheckedChange = onFlagSecureChanged,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = colors.onPrimary,
+                            checkedTrackColor = colors.primary
+                        )
+                    )
+                }
+            }
+
+            NoctuaCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VisibilityOff,
+                        contentDescription = null,
+                        tint = colors.primary
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Modo Anti-Miradas",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary
+                        )
+                        Text(
+                            text = if (antiPeepingSupported) {
+                                "Detecta 100% offline con la cámara frontal si hay 2 o más rostros mirando tu pantalla y la oscurece al instante. Nota: al activarlo consume un poco más de batería y muestra el indicador verde de cámara."
+                            } else {
+                                "Requiere cámara frontal compatible en este dispositivo."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary
+                        )
+                    }
+                    Switch(
+                        checked = settings.antiPeepingEnabled && antiPeepingSupported,
+                        onCheckedChange = { wantEnable ->
+                            if (!wantEnable) {
+                                onAntiPeepingChanged(false)
+                            } else if (antiPeepingSupported) {
+                                val hasPermission = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.CAMERA
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (hasPermission) {
+                                    onAntiPeepingChanged(true)
+                                } else {
+                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            }
+                        },
+                        enabled = antiPeepingSupported || settings.antiPeepingEnabled,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = colors.onPrimary,
                             checkedTrackColor = colors.primary

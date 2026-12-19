@@ -5,6 +5,21 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -12,11 +27,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.noctuasilens.core.design.NoctuaTheme
 import com.noctuasilens.core.security.AuthResult
 import com.noctuasilens.core.security.BiometricLockHelper
 import com.noctuasilens.core.security.SecureScreenEffect
+import com.noctuasilens.notas.data.security.AntiPeepingMonitor
 import com.noctuasilens.notas.ui.editor.NoteEditorScreen
 import com.noctuasilens.notas.ui.home.NotesHomeScreen
 import com.noctuasilens.notas.ui.lock.VaultLockScreen
@@ -36,123 +60,238 @@ class MainActivity : FragmentActivity() {
         setContent {
             val uiState by viewModel.uiState.collectAsState()
             var showSplash by rememberSaveable { mutableStateOf(true) }
+            var isPeepingDetected by remember { mutableStateOf(false) }
+            var manuallyDismissedUntilClear by remember { mutableStateOf(false) }
+
+            val shouldMonitorAntiPeeping = uiState.settings.antiPeepingEnabled &&
+                !uiState.isLocked &&
+                uiState.settings.onboardingCompleted &&
+                !uiState.isReplayingOnboarding
+
+            DisposableEffect(shouldMonitorAntiPeeping) {
+                if (!shouldMonitorAntiPeeping) {
+                    isPeepingDetected = false
+                    manuallyDismissedUntilClear = false
+                    return@DisposableEffect onDispose {}
+                }
+
+                val monitor = AntiPeepingMonitor(this@MainActivity) { peeping ->
+                    runOnUiThread {
+                        if (peeping) {
+                            if (!manuallyDismissedUntilClear) {
+                                isPeepingDetected = true
+                            }
+                        } else {
+                            manuallyDismissedUntilClear = false
+                            isPeepingDetected = false
+                        }
+                    }
+                }
+
+                var isMonitorRunning = false
+                fun ensureStarted() {
+                    if (!isMonitorRunning) {
+                        isMonitorRunning = monitor.start()
+                    }
+                }
+
+                fun ensureStopped() {
+                    if (isMonitorRunning) {
+                        monitor.stop()
+                        isMonitorRunning = false
+                    }
+                    isPeepingDetected = false
+                    manuallyDismissedUntilClear = false
+                }
+
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    ensureStarted()
+                }
+
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_RESUME -> ensureStarted()
+                        Lifecycle.Event.ON_PAUSE,
+                        Lifecycle.Event.ON_STOP -> ensureStopped()
+                        else -> Unit
+                    }
+                }
+
+                lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycle.removeObserver(observer)
+                    ensureStopped()
+                }
+            }
 
             NoctuaTheme(mode = uiState.settings.themeMode) {
                 SecureScreenEffect(enabled = uiState.settings.flagSecureEnabled)
 
-                when {
-                    showSplash -> {
-                        NotesSplashScreen(
-                            onTimeout = { showSplash = false }
-                        )
-                    }
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when {
+                        showSplash -> {
+                            NotesSplashScreen(
+                                onTimeout = { showSplash = false }
+                            )
+                        }
 
-                    uiState.isLocked -> {
-                        var lockStatusMessage by remember { mutableStateOf<String?>(null) }
+                        uiState.isLocked -> {
+                            var lockStatusMessage by remember { mutableStateOf<String?>(null) }
 
-                        val requestBiometricUnlock = {
-                            lockStatusMessage = null
-                            BiometricLockHelper.authenticate(
-                                activity = this@MainActivity,
-                                title = "Desbloquear Noctua Notas",
-                                subtitle = "Autentícate para acceder a tu bóveda cifrada"
-                            ) { result ->
-                                when (result) {
-                                    AuthResult.Success -> viewModel.unlockVault()
-                                    AuthResult.Cancelled -> {
-                                        lockStatusMessage = "Autenticación cancelada"
-                                    }
-                                    is AuthResult.Error -> {
-                                        lockStatusMessage = result.message
+                            val requestBiometricUnlock = {
+                                lockStatusMessage = null
+                                BiometricLockHelper.authenticate(
+                                    activity = this@MainActivity,
+                                    title = "Desbloquear Noctua Notas",
+                                    subtitle = "Autentícate para acceder a tu bóveda cifrada"
+                                ) { result ->
+                                    when (result) {
+                                        AuthResult.Success -> viewModel.unlockVault()
+                                        AuthResult.Cancelled -> {
+                                            lockStatusMessage = "Autenticación cancelada"
+                                        }
+                                        is AuthResult.Error -> {
+                                            lockStatusMessage = result.message
+                                        }
                                     }
                                 }
                             }
-                        }
 
-                        LaunchedEffect(Unit) {
-                            requestBiometricUnlock()
-                        }
-
-                        VaultLockScreen(
-                            onRequestUnlock = requestBiometricUnlock,
-                            statusMessage = lockStatusMessage
-                        )
-                    }
-
-                    !uiState.settings.onboardingCompleted || uiState.isReplayingOnboarding -> {
-                        NotesOnboardingScreen(
-                            settings = uiState.settings,
-                            onThemeSelected = viewModel::updateTheme,
-                            onBiometricChanged = viewModel::updateBiometricLock,
-                            onAutoLockChanged = viewModel::updateAutoLockTimeout,
-                            onFlagSecureChanged = viewModel::updateFlagSecure,
-                            onFinish = viewModel::completeOnboarding
-                        )
-                    }
-
-                    else -> {
-                        when (uiState.activeScreen) {
-                            ActiveScreen.HOME -> {
-                                NotesHomeScreen(
-                                    uiState = uiState,
-                                    onSearchQueryChange = viewModel::setSearchQuery,
-                                    onSelectCategory = viewModel::selectCategory,
-                                    onCreateCategory = viewModel::createCategory,
-                                    onRenameCategory = viewModel::renameCategory,
-                                    onDeleteCategory = viewModel::deleteCategory,
-                                    onCreateNote = viewModel::openNewNote,
-                                    onOpenNote = viewModel::openNote,
-                                    onTogglePinNote = viewModel::togglePinNote,
-                                    onDeleteNote = viewModel::deleteNote,
-                                    onLockNow = viewModel::lockVaultNow,
-                                    onOpenSettings = viewModel::openSettings,
-                                    onClearStatusMessage = viewModel::clearStatusMessage
-                                )
+                            LaunchedEffect(Unit) {
+                                requestBiometricUnlock()
                             }
 
-                            ActiveScreen.EDITOR -> {
-                                BackHandler { viewModel.closeEditor() }
-                                val editingNote = uiState.editingNote
-                                if (editingNote != null) {
-                                    NoteEditorScreen(
-                                        note = editingNote,
-                                        categories = uiState.categories,
-                                        mediaStore = viewModel.mediaStore,
-                                        isRecordingVoice = uiState.isRecordingVoice,
-                                        recordingElapsedMs = uiState.recordingElapsedMs,
-                                        onUpdateNote = viewModel::updateEditingNote,
+                            VaultLockScreen(
+                                onRequestUnlock = requestBiometricUnlock,
+                                statusMessage = lockStatusMessage
+                            )
+                        }
+
+                        !uiState.settings.onboardingCompleted || uiState.isReplayingOnboarding -> {
+                            NotesOnboardingScreen(
+                                settings = uiState.settings,
+                                onThemeSelected = viewModel::updateTheme,
+                                onBiometricChanged = viewModel::updateBiometricLock,
+                                onAutoLockChanged = viewModel::updateAutoLockTimeout,
+                                onFlagSecureChanged = viewModel::updateFlagSecure,
+                                onAntiPeepingChanged = viewModel::updateAntiPeeping,
+                                onFinish = viewModel::completeOnboarding
+                            )
+                        }
+
+                        else -> {
+                            when (uiState.activeScreen) {
+                                ActiveScreen.HOME -> {
+                                    NotesHomeScreen(
+                                        uiState = uiState,
+                                        onSearchQueryChange = viewModel::setSearchQuery,
+                                        onSelectCategory = viewModel::selectCategory,
                                         onCreateCategory = viewModel::createCategory,
-                                        onAttachImage = viewModel::attachImage,
-                                        onRemoveImage = viewModel::removeImage,
-                                        onStartVoiceRecording = viewModel::startVoiceRecording,
-                                        onStopVoiceRecording = viewModel::stopVoiceRecording,
-                                        onCancelVoiceRecording = viewModel::cancelVoiceRecording,
-                                        onRemoveVoiceNote = viewModel::removeVoiceNote,
-                                        onDeleteNote = { viewModel.deleteNote(editingNote.id) },
-                                        onBack = viewModel::closeEditor,
-                                        flagSecureEnabled = uiState.settings.flagSecureEnabled
+                                        onRenameCategory = viewModel::renameCategory,
+                                        onDeleteCategory = viewModel::deleteCategory,
+                                        onCreateNote = viewModel::openNewNote,
+                                        onOpenNote = viewModel::openNote,
+                                        onTogglePinNote = viewModel::togglePinNote,
+                                        onDeleteNote = viewModel::deleteNote,
+                                        onLockNow = viewModel::lockVaultNow,
+                                        onOpenSettings = viewModel::openSettings,
+                                        onClearStatusMessage = viewModel::clearStatusMessage
                                     )
-                                } else {
-                                    LaunchedEffect(Unit) {
-                                        viewModel.closeEditor()
+                                }
+
+                                ActiveScreen.EDITOR -> {
+                                    BackHandler { viewModel.closeEditor() }
+                                    val editingNote = uiState.editingNote
+                                    if (editingNote != null) {
+                                        NoteEditorScreen(
+                                            note = editingNote,
+                                            categories = uiState.categories,
+                                            mediaStore = viewModel.mediaStore,
+                                            isRecordingVoice = uiState.isRecordingVoice,
+                                            recordingElapsedMs = uiState.recordingElapsedMs,
+                                            onUpdateNote = viewModel::updateEditingNote,
+                                            onCreateCategory = viewModel::createCategory,
+                                            onAttachImage = viewModel::attachImage,
+                                            onRemoveImage = viewModel::removeImage,
+                                            onStartVoiceRecording = viewModel::startVoiceRecording,
+                                            onStopVoiceRecording = viewModel::stopVoiceRecording,
+                                            onCancelVoiceRecording = viewModel::cancelVoiceRecording,
+                                            onRemoveVoiceNote = viewModel::removeVoiceNote,
+                                            onDeleteNote = { viewModel.deleteNote(editingNote.id) },
+                                            onBack = viewModel::closeEditor,
+                                            flagSecureEnabled = uiState.settings.flagSecureEnabled
+                                        )
+                                    } else {
+                                        LaunchedEffect(Unit) {
+                                            viewModel.closeEditor()
+                                        }
                                     }
                                 }
-                            }
 
-                            ActiveScreen.SETTINGS -> {
-                                BackHandler { viewModel.closeSettings() }
-                                NotesSettingsScreen(
-                                    settings = uiState.settings,
-                                    statusMessage = uiState.statusMessage,
-                                    onClearStatusMessage = viewModel::clearStatusMessage,
-                                    onThemeSelected = viewModel::updateTheme,
-                                    onBiometricChanged = viewModel::updateBiometricLock,
-                                    onAutoLockChanged = viewModel::updateAutoLockTimeout,
-                                    onFlagSecureChanged = viewModel::updateFlagSecure,
-                                    onExportBackup = viewModel::exportBackupBytes,
-                                    onImportBackup = viewModel::importBackupBytes,
-                                    onReplayOnboarding = viewModel::replayOnboarding,
-                                    onBack = viewModel::closeSettings
+                                ActiveScreen.SETTINGS -> {
+                                    BackHandler { viewModel.closeSettings() }
+                                    NotesSettingsScreen(
+                                        settings = uiState.settings,
+                                        statusMessage = uiState.statusMessage,
+                                        onClearStatusMessage = viewModel::clearStatusMessage,
+                                        onThemeSelected = viewModel::updateTheme,
+                                        onBiometricChanged = viewModel::updateBiometricLock,
+                                        onAutoLockChanged = viewModel::updateAutoLockTimeout,
+                                        onFlagSecureChanged = viewModel::updateFlagSecure,
+                                        onAntiPeepingChanged = viewModel::updateAntiPeeping,
+                                        onExportBackup = viewModel::exportBackupBytes,
+                                        onImportBackup = viewModel::importBackupBytes,
+                                        onReplayOnboarding = viewModel::replayOnboarding,
+                                        onBack = viewModel::closeSettings
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (isPeepingDetected && !uiState.isLocked) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) {
+                                    manuallyDismissedUntilClear = true
+                                    isPeepingDetected = false
+                                }
+                                .padding(32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.VisibilityOff,
+                                    contentDescription = null,
+                                    tint = Color(0xFF10B981),
+                                    modifier = Modifier.size(48.dp)
+                                )
+                                Text(
+                                    text = "Modo Anti-Miradas activo",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFF1F5F9),
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = "Se detectó más de un rostro mirando la pantalla",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color(0xFFCBD5E1),
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = "Se restaurará automáticamente al quedar solo (o toca para continuar)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF94A3B8),
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }

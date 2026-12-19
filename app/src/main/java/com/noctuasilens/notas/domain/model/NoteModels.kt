@@ -94,5 +94,6 @@ data class NotesSettings(
     val biometricLockEnabled: Boolean = false,
     val autoLockTimeoutMs: Long = 60_000L,
     val flagSecureEnabled: Boolean = true,
+    val antiPeepingEnabled: Boolean = false,
     val onboardingCompleted: Boolean = false
 )

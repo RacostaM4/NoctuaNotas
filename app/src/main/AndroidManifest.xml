@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Único permiso: solicitado bajo demanda solo cuando el usuario graba una nota de voz. Sin permiso INTERNET. -->
+    <!-- Permisos opcionales bajo demanda (solo al grabar voz o activar Modo Anti-Miradas). Sin permiso INTERNET. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
 
     <application
         android:allowBackup="false"

@@ -38,6 +38,10 @@ class NotesSettingsStore(context: Context) {
                 KEY_FLAG_SECURE_ENABLED,
                 defaults.flagSecureEnabled
             ),
+            antiPeepingEnabled = prefs.getBoolean(
+                KEY_ANTI_PEEPING_ENABLED,
+                defaults.antiPeepingEnabled
+            ),
             onboardingCompleted = prefs.getBoolean(
                 KEY_ONBOARDING_COMPLETED,
                 defaults.onboardingCompleted
@@ -51,6 +55,7 @@ class NotesSettingsStore(context: Context) {
             putBoolean(KEY_BIOMETRIC_LOCK_ENABLED, settings.biometricLockEnabled)
             putLong(KEY_AUTO_LOCK_TIMEOUT_MS, settings.autoLockTimeoutMs)
             putBoolean(KEY_FLAG_SECURE_ENABLED, settings.flagSecureEnabled)
+            putBoolean(KEY_ANTI_PEEPING_ENABLED, settings.antiPeepingEnabled)
             putBoolean(KEY_ONBOARDING_COMPLETED, settings.onboardingCompleted)
         }
     }
@@ -61,6 +66,7 @@ class NotesSettingsStore(context: Context) {
         private const val KEY_BIOMETRIC_LOCK_ENABLED = "biometric_lock_enabled"
         private const val KEY_AUTO_LOCK_TIMEOUT_MS = "auto_lock_timeout_ms"
         private const val KEY_FLAG_SECURE_ENABLED = "flag_secure_enabled"
+        private const val KEY_ANTI_PEEPING_ENABLED = "anti_peeping_enabled"
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
     }
 }

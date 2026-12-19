@@ -220,6 +220,10 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         updateSettings { it.copy(flagSecureEnabled = enabled) }
     }
 
+    fun updateAntiPeeping(enabled: Boolean) {
+        updateSettings { it.copy(antiPeepingEnabled = enabled) }
+    }
+
     fun completeOnboarding() {
         updateSettings { it.copy(onboardingCompleted = true) }
         _uiState.update { it.copy(isReplayingOnboarding = false) }
