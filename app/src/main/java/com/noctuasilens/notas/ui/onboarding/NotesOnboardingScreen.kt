@@ -221,7 +221,7 @@ private fun PrivacyStepContent() {
     )
 
     Text(
-        text = "Noctua Notas está diseñada desde cero para proteger tu información sin servidores ni telemetría.",
+        text = "Pluma está diseñada desde cero para proteger tu información sin servidores ni telemetría.",
         style = MaterialTheme.typography.bodyMedium,
         color = colors.textSecondary
     )

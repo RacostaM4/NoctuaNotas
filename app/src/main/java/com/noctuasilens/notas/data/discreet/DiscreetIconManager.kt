@@ -8,7 +8,7 @@ enum class DiscreetIconMode(
     val label: String,
     val aliasClassName: String
 ) {
-    DEFAULT("Noctua Notas (Oficial)", "com.noctuasilens.notas.LauncherDefault"),
+    DEFAULT("Pluma (Oficial)", "com.noctuasilens.notas.LauncherDefault"),
     CALCULATOR("Calculadora (Discreto)", "com.noctuasilens.notas.LauncherCalculator"),
     UTILITY("Utilidades (Discreto)", "com.noctuasilens.notas.LauncherUtility")
 }

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Screenshot
@@ -129,6 +130,7 @@ fun NotesSettingsScreen(
     onExportBackup: (CharArray) -> Result<ByteArray>,
     onImportBackup: (ByteArray, CharArray) -> Result<Int>,
     onReplayOnboarding: () -> Unit,
+    onOpenBrandStudio: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val colors = NoctuaThemeTokens.colors
@@ -609,7 +611,7 @@ fun NotesSettingsScreen(
                             DiscreetIconMode.UTILITY -> Icons.Rounded.Schedule
                         }
                         val subtitle = when (mode) {
-                            DiscreetIconMode.DEFAULT -> "Muestra el escudo y pluma oficial de Noctua Notas."
+                            DiscreetIconMode.DEFAULT -> "Muestra el escudo y pluma oficial de Pluma."
                             DiscreetIconMode.CALCULATOR -> "Aparece en tu pantalla como 'Calculadora' con ícono gris neutro."
                             DiscreetIconMode.UTILITY -> "Aparece en tu pantalla como 'Utilidades' con ícono de reloj neutro."
                         }
@@ -738,7 +740,7 @@ fun NotesSettingsScreen(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Noctua Notas · 100% Offline",
+                            text = "Pluma · 100% Offline",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.textPrimary
@@ -775,6 +777,36 @@ fun NotesSettingsScreen(
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                OutlinedButton(
+                    onClick = onOpenBrandStudio,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.55f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text(
+                        text = "Estudio de Intros Noctua (8 apps)",
+                        color = colors.textPrimary,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Previsualiza y graba las 8 animaciones de marca del ecosistema Noctua para tus videos y presentaciones.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textMuted
+                )
 
                 Spacer(modifier = Modifier.height(10.dp))
 

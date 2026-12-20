@@ -35,7 +35,8 @@ import java.util.UUID
 enum class ActiveScreen {
     HOME,
     EDITOR,
-    SETTINGS
+    SETTINGS,
+    BRAND_STUDIO
 }
 
 @Immutable
@@ -538,6 +539,14 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeSettings() {
         _uiState.update { it.copy(activeScreen = ActiveScreen.HOME) }
+    }
+
+    fun openBrandStudio() {
+        _uiState.update { it.copy(activeScreen = ActiveScreen.BRAND_STUDIO) }
+    }
+
+    fun closeBrandStudio() {
+        _uiState.update { it.copy(activeScreen = ActiveScreen.SETTINGS) }
     }
 
     fun exportBackupBytes(passphrase: CharArray): Result<ByteArray> = runCatching {

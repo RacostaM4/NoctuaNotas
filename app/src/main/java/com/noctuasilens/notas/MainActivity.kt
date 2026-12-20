@@ -37,6 +37,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.noctuasilens.core.design.NoctuaTheme
+import com.noctuasilens.core.design.branding.NoctuaAppBrand
+import com.noctuasilens.core.design.branding.NoctuaBrandShowcase
 import com.noctuasilens.core.security.AuthResult
 import com.noctuasilens.core.security.BiometricLockHelper
 import com.noctuasilens.core.security.SecureScreenEffect
@@ -142,7 +144,7 @@ class MainActivity : FragmentActivity() {
                                 lockStatusMessage = null
                                 BiometricLockHelper.authenticate(
                                     activity = this@MainActivity,
-                                    title = "Desbloquear Noctua Notas",
+                                    title = "Desbloquear Pluma",
                                     subtitle = "Autentícate para acceder a tu bóveda cifrada"
                                 ) { result ->
                                     when (result) {
@@ -242,7 +244,16 @@ class MainActivity : FragmentActivity() {
                                         onExportBackup = viewModel::exportBackupBytes,
                                         onImportBackup = viewModel::importBackupBytes,
                                         onReplayOnboarding = viewModel::replayOnboarding,
+                                        onOpenBrandStudio = viewModel::openBrandStudio,
                                         onBack = viewModel::closeSettings
+                                    )
+                                }
+
+                                ActiveScreen.BRAND_STUDIO -> {
+                                    BackHandler { viewModel.closeBrandStudio() }
+                                    NoctuaBrandShowcase(
+                                        initialBrand = NoctuaAppBrand.PLUMA,
+                                        onClose = viewModel::closeBrandStudio
                                     )
                                 }
                             }

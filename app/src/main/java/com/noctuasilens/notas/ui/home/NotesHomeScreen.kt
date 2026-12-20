@@ -140,7 +140,7 @@ fun NotesHomeScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Noctua Notas",
+                            text = "Pluma",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary
