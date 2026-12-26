@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -39,7 +40,7 @@ fun VaultLockScreen(
     val colors = NoctuaThemeTokens.colors
 
     Scaffold(
-        containerColor = colors.background,
+        containerColor = Color.Transparent,
         contentColor = colors.textPrimary
     ) { innerPadding ->
         Box(
@@ -72,7 +73,7 @@ fun VaultLockScreen(
 
                     Surface(
                         modifier = Modifier.size(34.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = NoctuaThemeTokens.shapes.control,
                         color = colors.primary,
                         border = BorderStroke(2.dp, colors.background)
                     ) {
@@ -125,6 +126,7 @@ fun VaultLockScreen(
                 NoctuaPrimaryButton(
                     text = "Desbloquear con biometría / PIN",
                     onClick = onRequestUnlock,
+                    hapticOnClick = true,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

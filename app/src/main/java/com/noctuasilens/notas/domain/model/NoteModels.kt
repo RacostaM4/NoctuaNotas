@@ -2,6 +2,7 @@ package com.noctuasilens.notas.domain.model
 
 import androidx.compose.runtime.Immutable
 import com.noctuasilens.core.design.NoctuaThemeMode
+import com.noctuasilens.core.design.designsystem.NoctuaPersonality
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -91,6 +92,7 @@ data class VaultSnapshot(
 @Immutable
 data class NotesSettings(
     val themeMode: NoctuaThemeMode = NoctuaThemeMode.DARK,
+    val personality: NoctuaPersonality = NoctuaPersonality.CLASSIC,
     val biometricLockEnabled: Boolean = false,
     val autoLockTimeoutMs: Long = 60_000L,
     val flagSecureEnabled: Boolean = true,

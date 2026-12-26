@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aviso de Privacidad (LFPDPPP) · Pluma — Noctua Security</title>
+  <meta name="description" content="Aviso de Privacidad Integral de Pluma (NoctuaNotas) conforme a la LFPDPPP de México: notas cifradas 100% offline con AES-256-GCM y cero telemetría." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-dot" aria-hidden="true">P</span>
+        <span>Noctua Security</span>
+      </a>
+      <a class="btn" href="index.html">← Volver al inicio</a>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="container" style="max-width: 780px;">
+        <span class="eyebrow">Marco Legal México · LFPDPPP</span>
+        <h1 style="font-size: 2rem; margin-bottom: 10px;">Aviso de Privacidad Integral de Pluma</h1>
+        <p class="lead">Última actualización: 25 de diciembre de 2026 · Emitido conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP).</p>
+
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <article class="card card-accent">
+            <h3>1. Identidad del Responsable</h3>
+            <p><strong>René Omar Acosta</strong>, en representación de la iniciativa independiente <strong>Noctua Security</strong>, con ubicación en <strong>Allende, Coahuila, México</strong>, es responsable de este Aviso de Privacidad para la aplicación móvil <strong>Pluma</strong> (<code>com.noctuasilens.notas</code>).</p>
+          </article>
+          <article class="card">
+            <h3>2. Datos personales que se recaban: Ninguno</h3>
+            <p>Pluma no recaba, almacena en servidores, transmite ni comercializa datos personales. Todas tus notas, imágenes, audios y categorías se cifran y permanecen exclusivamente en tu dispositivo mediante <strong>AES-256-GCM</strong>.</p>
+          </article>
+          <article class="card">
+            <h3>3. Sin permiso INTERNET ni telemetría</h3>
+            <p>La aplicación no declara <code>android.permission.INTERNET</code> en su <code>AndroidManifest.xml</code>. No existen transferencias nacionales ni internacionales, ni SDKs de publicidad o analítica.</p>
+          </article>
+          <article class="card">
+            <h3>4. Permisos locales opcionales</h3>
+            <ul class="clean-list">
+              <li><code>RECORD_AUDIO</code>: Solo cuando grabas una nota de voz; el audio se guarda cifrado localmente.</li>
+              <li><code>CAMERA</code>: Solo si activas manualmente el Modo Anti-Miradas; el conteo de rostros ocurre 100% en RAM local sin guardar ni enviar imágenes.</li>
+              <li><code>VIBRATE</code>: Retroalimentación háptica táctil en interacciones clave.</li>
+              <li><code>USE_BIOMETRIC</code> / <code>USE_FINGERPRINT</code>: Autenticación local opcional para desbloquear la bóveda mediante huella, rostro o PIN del sistema.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>5. Almacenamiento local y Derechos ARCO</h3>
+            <p>Los datos residen en el almacenamiento interno privado con <code>android:allowBackup="false"</code>. Puedes exportar un respaldo cifrado (<code>.noctuanotes</code>) bajo tu propia contraseña o eliminar todo rastro borrando los datos de la app o desinstalándola.</p>
+          </article>
+          <article class="card">
+            <h3>6. Canales oficiales de contacto</h3>
+            <ul class="clean-list">
+              <li><strong>Privacidad y Derechos ARCO:</strong> <a href="mailto:privacidad@noctuasecurity.org">privacidad@noctuasecurity.org</a></li>
+              <li><strong>Soporte técnico:</strong> <a href="mailto:soporte@noctuasecurity.org">soporte@noctuasecurity.org</a></li>
+              <li><strong>Código y reportes:</strong> <a href="https://github.com/RacostaM4/NoctuaNotas/issues" target="_blank" rel="noopener noreferrer">github.com/RacostaM4/NoctuaNotas/issues</a></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>Noctua Security</strong> · Allende, Coahuila, México · Pluma</div>
+      <div class="footer-links">
+        <a href="index.html">Inicio</a>
+        <a href="mailto:soporte@noctuasecurity.org">Soporte</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noctuasilens.core.design.NoctuaThemeMode
+import com.noctuasilens.core.design.designsystem.NoctuaPersonality
 import com.noctuasilens.core.security.InactivityLockManager
 import com.noctuasilens.notas.data.media.EncryptedMediaStore
 import com.noctuasilens.notas.data.media.VoiceNoteRecorder
@@ -36,7 +37,8 @@ enum class ActiveScreen {
     HOME,
     EDITOR,
     SETTINGS,
-    BRAND_STUDIO
+    BRAND_STUDIO,
+    ABOUT
 }
 
 @Immutable
@@ -193,6 +195,10 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateTheme(mode: NoctuaThemeMode) {
         updateSettings { it.copy(themeMode = mode) }
+    }
+
+    fun updatePersonality(personality: NoctuaPersonality) {
+        updateSettings { it.copy(personality = personality) }
     }
 
     fun updateBiometricLock(enabled: Boolean) {
@@ -546,6 +552,14 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeBrandStudio() {
+        _uiState.update { it.copy(activeScreen = ActiveScreen.SETTINGS) }
+    }
+
+    fun openAbout() {
+        _uiState.update { it.copy(activeScreen = ActiveScreen.ABOUT) }
+    }
+
+    fun closeAbout() {
         _uiState.update { it.copy(activeScreen = ActiveScreen.SETTINGS) }
     }
 

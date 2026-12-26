@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pluma · Notas cifradas 100% offline — Noctua Security</title>
+  <meta name="description" content="Pluma by Noctua Security: bóveda de notas multimedia cifradas con AES-256-GCM, 100% offline, sin permiso INTERNET, sin analítica ni nube." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-dot" aria-hidden="true">P</span>
+        <span>Pluma · Noctua Security</span>
+      </a>
+      <nav class="nav-links" aria-label="Navegación principal">
+        <a href="#funciones">Funciones</a>
+        <a href="#seguridad">Seguridad</a>
+        <a href="privacy.html">Privacidad</a>
+      </nav>
+      <a class="btn" href="https://github.com/RacostaM4/NoctuaNotas" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <span class="eyebrow">Nivel 1 · 100% Offline · AES-256-GCM</span>
+        <h1>Tus notas, imágenes y voz bajo llave local.</h1>
+        <p>
+          <strong>Pluma</strong> es una bóveda de notas multimedia para Android desarrollada por <strong>Noctua Security</strong>.
+          Sin permiso <code>INTERNET</code>, sin cuentas, sin publicidad y sin rastreadores.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/RacostaM4/NoctuaNotas" target="_blank" rel="noopener noreferrer">Ver código en GitHub</a>
+          <a class="btn" href="privacy.html">Aviso de Privacidad (LFPDPPP)</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="funciones">
+      <div class="container">
+        <h2>Diseñada para escribir en privado</h2>
+        <p class="lead">Construida sobre <code>noctua-core</code> con las tres personalidades visuales del ecosistema: Clásica, Manga y Táctico.</p>
+        <div class="grid-3">
+          <article class="card">
+            <span class="badge">Multimedia</span>
+            <h3>Texto, voz e imágenes</h3>
+            <p>Categorías personalizadas, listas de verificación, estilos tipográficos y adjuntos cifrados en almacenamiento interno privado.</p>
+          </article>
+          <article class="card">
+            <span class="badge">Anti-Miradas</span>
+            <h3>Escudo Camera2 offline</h3>
+            <p>Opcionalmente detecta en el dispositivo si más de un rostro mira la pantalla y oscurece la vista al instante.</p>
+          </article>
+          <article class="card">
+            <span class="badge">Modo Discreto</span>
+            <h3>Ícono adaptable</h3>
+            <p>Oculta el lanzador bajo un ícono neutro de Calculadora o Utilidades cuando necesites máxima discreción.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="seguridad">
+      <div class="container">
+        <h2>Garantías verificables</h2>
+        <div class="grid-2">
+          <article class="card card-accent">
+            <h3>Cifrado real en tu dispositivo</h3>
+            <ul class="clean-list">
+              <li>Cifrado autenticado <strong>AES-256-GCM</strong> con llaves respaldadas en <code>AndroidKeyStore</code>.</li>
+              <li>Respaldo portable <code>.noctuanotes</code> con <strong>PBKDF2-HMAC-SHA256</strong> (310,000 iteraciones).</li>
+              <li>Protección <code>FLAG_SECURE</code> anti-capturas y bloqueo biométrico/PIN opcional.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Cero exposición de red</h3>
+            <ul class="clean-list">
+              <li><code>android.permission.INTERNET</code> no está declarado en el manifiesto.</li>
+              <li><code>android:allowBackup="false"</code> para evitar copias automáticas en la nube.</li>
+              <li>Compatible con Android 8.0 hasta Android 16 (API 36) y builds reproducibles.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>Noctua Security</strong> · Allende, Coahuila, México · Pluma</div>
+      <div class="footer-links">
+        <a href="privacy.html">Privacidad (LFPDPPP)</a>
+        <a href="mailto:soporte@noctuasecurity.org">Soporte</a>
+        <a href="https://github.com/RacostaM4/NoctuaNotas" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

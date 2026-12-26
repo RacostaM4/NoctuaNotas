@@ -3,6 +3,7 @@ package com.noctuasilens.notas.data.preferences
 import android.content.Context
 import androidx.core.content.edit
 import com.noctuasilens.core.design.NoctuaThemeMode
+import com.noctuasilens.core.design.designsystem.NoctuaPersonality
 import com.noctuasilens.notas.domain.model.NotesSettings
 
 /**
@@ -24,8 +25,13 @@ class NotesSettingsStore(context: Context) {
             defaults.themeMode
         }
 
+        val personality = NoctuaPersonality.fromStorageValue(
+            prefs.getString(KEY_PERSONALITY, defaults.personality.name)
+        )
+
         return NotesSettings(
             themeMode = themeMode,
+            personality = personality,
             biometricLockEnabled = prefs.getBoolean(
                 KEY_BIOMETRIC_LOCK_ENABLED,
                 defaults.biometricLockEnabled
@@ -52,6 +58,7 @@ class NotesSettingsStore(context: Context) {
     fun save(settings: NotesSettings) {
         prefs.edit {
             putString(KEY_THEME_MODE, settings.themeMode.name)
+            putString(KEY_PERSONALITY, settings.personality.name)
             putBoolean(KEY_BIOMETRIC_LOCK_ENABLED, settings.biometricLockEnabled)
             putLong(KEY_AUTO_LOCK_TIMEOUT_MS, settings.autoLockTimeoutMs)
             putBoolean(KEY_FLAG_SECURE_ENABLED, settings.flagSecureEnabled)
@@ -63,6 +70,7 @@ class NotesSettingsStore(context: Context) {
     companion object {
         private const val PREFS_NAME = "noctua_notas_prefs"
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_PERSONALITY = "ui_personality"
         private const val KEY_BIOMETRIC_LOCK_ENABLED = "biometric_lock_enabled"
         private const val KEY_AUTO_LOCK_TIMEOUT_MS = "auto_lock_timeout_ms"
         private const val KEY_FLAG_SECURE_ENABLED = "flag_secure_enabled"

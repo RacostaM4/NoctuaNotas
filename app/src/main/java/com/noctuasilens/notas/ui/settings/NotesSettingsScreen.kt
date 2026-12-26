@@ -7,13 +7,8 @@ import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -35,7 +29,6 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Schedule
@@ -47,12 +40,10 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -76,7 +67,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -87,11 +78,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.ContextCompat
 import com.noctuasilens.core.design.NoctuaBadge
-import com.noctuasilens.core.design.NoctuaCard
-import com.noctuasilens.core.design.NoctuaPrimaryButton
 import com.noctuasilens.core.design.NoctuaThemeMode
 import com.noctuasilens.core.design.NoctuaThemeTokens
-import com.noctuasilens.core.design.noctuaColorsFor
+import com.noctuasilens.core.design.designsystem.NoctuaGroupedSurface
+import com.noctuasilens.core.design.designsystem.NoctuaListRow
+import com.noctuasilens.core.design.designsystem.NoctuaPersonality
+import com.noctuasilens.core.design.designsystem.NoctuaPersonalitySelector
+import com.noctuasilens.core.design.designsystem.NoctuaSectionHeader
+import com.noctuasilens.core.design.designsystem.NoctuaSegmentedFilter
+import com.noctuasilens.core.design.designsystem.NoctuaSurfaceDivider
+import com.noctuasilens.core.design.designsystem.noctuaPressScale
+import com.noctuasilens.core.design.designsystem.rememberNoctuaHaptics
 import com.noctuasilens.core.security.BiometricCapability
 import com.noctuasilens.core.security.BiometricLockHelper
 import com.noctuasilens.notas.data.discreet.DiscreetIconManager
@@ -116,13 +113,14 @@ private sealed class BackupReadOutcome {
     data object Failed : BackupReadOutcome()
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotesSettingsScreen(
     settings: NotesSettings,
     statusMessage: String? = null,
     onClearStatusMessage: () -> Unit = {},
     onThemeSelected: (NoctuaThemeMode) -> Unit,
+    onPersonalitySelected: (NoctuaPersonality) -> Unit,
     onBiometricChanged: (Boolean) -> Unit,
     onAutoLockChanged: (Long) -> Unit,
     onFlagSecureChanged: (Boolean) -> Unit,
@@ -131,11 +129,13 @@ fun NotesSettingsScreen(
     onImportBackup: (ByteArray, CharArray) -> Result<Int>,
     onReplayOnboarding: () -> Unit,
     onOpenBrandStudio: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val colors = NoctuaThemeTokens.colors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val haptics = rememberNoctuaHaptics()
     val snackbarHostState = remember { SnackbarHostState() }
 
     val biometricCapability = remember(context) { BiometricLockHelper.checkCapability(context) }
@@ -145,8 +145,10 @@ fun NotesSettingsScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
+            haptics.securityConfirm()
             onAntiPeepingChanged(true)
         } else {
+            haptics.caution()
             scope.launch {
                 snackbarHostState.showSnackbar("Permiso de cámara requerido para el Modo Anti-Miradas")
             }
@@ -202,8 +204,10 @@ fun NotesSettingsScreen(
             }
             isProcessingBackup = false
             if (result.isSuccess) {
+                haptics.securityConfirm()
                 snackbarHostState.showSnackbar("Respaldo cifrado exportado correctamente")
             } else {
+                haptics.caution()
                 snackbarHostState.showSnackbar("Error al exportar el respaldo cifrado")
             }
         }
@@ -242,9 +246,11 @@ fun NotesSettingsScreen(
                     pendingImportBytes = outcome.bytes
                 }
                 BackupReadOutcome.TooLarge -> {
+                    haptics.caution()
                     snackbarHostState.showSnackbar("El archivo de respaldo supera el límite de 25 MB")
                 }
                 BackupReadOutcome.Failed -> {
+                    haptics.caution()
                     snackbarHostState.showSnackbar("No se pudo leer el archivo de respaldo")
                 }
             }
@@ -252,32 +258,38 @@ fun NotesSettingsScreen(
     }
 
     Scaffold(
-        containerColor = colors.background,
+        containerColor = Color.Transparent,
         contentColor = colors.textPrimary,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.background,
-                    titleContentColor = colors.textPrimary,
-                    navigationIconContentColor = colors.textPrimary
-                ),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Volver"
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = colors.textPrimary,
+                        navigationIconContentColor = colors.textPrimary
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Volver"
+                            )
+                        }
+                    },
+                    title = {
+                        Text(
+                            text = "Ajustes",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
                         )
                     }
-                },
-                title = {
-                    Text(
-                        text = "Ajustes",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            )
+                )
+                HorizontalDivider(
+                    color = colors.subtleDivider,
+                    thickness = NoctuaThemeTokens.surfaceStyle.dividerThickness
+                )
+            }
         }
     ) { innerPadding ->
         Column(
@@ -285,130 +297,72 @@ fun NotesSettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(
+                    horizontal = NoctuaThemeTokens.spacing.screenHorizontal,
+                    vertical = 12.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            SettingsSectionLabel(title = "Apariencia")
+            NoctuaSectionHeader(title = "Personalidad")
 
-            NoctuaCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Palette,
-                        contentDescription = null,
-                        tint = colors.primary
-                    )
-                    Text(
-                        text = "Tema visual",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary
-                    )
-                }
-                Spacer(modifier = Modifier.height(12.dp))
+            NoctuaPersonalitySelector(
+                selectedPersonality = settings.personality,
+                onSelectPersonality = onPersonalitySelected,
+                classicTitle = "Clásica",
+                classicSubtitle = "Obsidiana sobria",
+                mangaTitle = "Manga",
+                mangaSubtitle = "Tinta y trama",
+                tacticalTitle = "Táctico",
+                tacticalSubtitle = "HUD oscuro"
+            )
 
-                val themes = listOf(
-                    NoctuaThemeMode.DARK to "Oscuro",
-                    NoctuaThemeMode.LIGHT to "Claro",
-                    NoctuaThemeMode.AMOLED to "AMOLED",
-                    NoctuaThemeMode.EMERALD to "Esmeralda"
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    themes.forEach { (mode, label) ->
-                        val selected = settings.themeMode == mode
-                        val palette = noctuaColorsFor(mode)
-                        Surface(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { onThemeSelected(mode) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (selected) colors.primary.copy(alpha = 0.16f) else colors.surfaceElevated,
-                            border = BorderStroke(
-                                width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) colors.primary else colors.border
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(14.dp)
-                                        .clip(CircleShape)
-                                        .background(palette.primary)
-                                )
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = colors.textPrimary
-                                )
-                                if (selected) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        tint = colors.primary,
-                                        modifier = Modifier.size(15.dp)
-                                    )
+            NoctuaSectionHeader(title = "Apariencia")
+
+            val themeModes = listOf(
+                NoctuaThemeMode.DARK,
+                NoctuaThemeMode.LIGHT,
+                NoctuaThemeMode.AMOLED,
+                NoctuaThemeMode.EMERALD
+            )
+            val themeLabels = listOf("Oscuro", "Claro", "AMOLED", "Esmeralda")
+            val selectedThemeIndex = themeModes.indexOf(settings.themeMode).let { if (it >= 0) it else 0 }
+
+            NoctuaSegmentedFilter(
+                options = themeLabels,
+                selectedIndex = selectedThemeIndex,
+                onOptionSelected = { index -> onThemeSelected(themeModes[index]) }
+            )
+
+            NoctuaSectionHeader(title = "Seguridad de la bóveda")
+
+            NoctuaGroupedSurface(modifier = Modifier.fillMaxWidth()) {
+                NoctuaListRow(
+                    title = "Bloqueo biométrico / PIN",
+                    subtitle = "Exige huella, rostro o PIN del sistema al abrir o reanudar.",
+                    icon = Icons.Rounded.Fingerprint,
+                    iconTint = colors.primary,
+                    trailingControl = {
+                        Switch(
+                            checked = settings.biometricLockEnabled,
+                            onCheckedChange = { wantEnable ->
+                                if (!wantEnable || biometricReady) {
+                                    haptics.subtlePress()
+                                    onBiometricChanged(wantEnable)
                                 }
-                            }
-                        }
-                    }
-                }
-            }
-
-            SettingsSectionLabel(title = "Seguridad de la bóveda")
-
-            NoctuaCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Fingerprint,
-                        contentDescription = null,
-                        tint = colors.primary
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Bloqueo biométrico / PIN",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = "Exige huella, rostro o PIN del sistema al abrir o reanudar.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
+                            },
+                            enabled = biometricReady || settings.biometricLockEnabled,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onPrimary,
+                                checkedTrackColor = colors.primary
+                            )
                         )
                     }
-                    Switch(
-                        checked = settings.biometricLockEnabled,
-                        onCheckedChange = { wantEnable ->
-                            if (!wantEnable || biometricReady) {
-                                onBiometricChanged(wantEnable)
-                            }
-                        },
-                        enabled = biometricReady || settings.biometricLockEnabled,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = colors.onPrimary,
-                            checkedTrackColor = colors.primary
-                        )
-                    )
-                }
+                )
 
                 if (!biometricReady) {
-                    Spacer(modifier = Modifier.height(10.dp))
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        shape = NoctuaThemeTokens.shapes.control,
                         color = colors.warning.copy(alpha = 0.14f),
                         border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.45f))
                     ) {
@@ -438,394 +392,238 @@ fun NotesSettingsScreen(
                         }
                     }
                 }
-            }
 
-            NoctuaCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                NoctuaSurfaceDivider(startIndent = 16.dp)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Timer,
-                        contentDescription = null,
-                        tint = colors.primary
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Timer,
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Auto-bloqueo por inactividad",
+                            style = NoctuaThemeTokens.typography.rowTitle,
+                            color = colors.textPrimary
+                        )
+                    }
+                    val timeoutValues = listOf(
+                        0L,
+                        60_000L,
+                        300_000L,
+                        NotesUiState.AUTO_LOCK_DISABLED_MS
                     )
-                    Text(
-                        text = "Auto-bloqueo por inactividad",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary
+                    val timeoutLabels = listOf("Inmediato", "1 min", "5 min", "Off")
+                    val selectedTimeoutIndex = timeoutValues.indexOf(settings.autoLockTimeoutMs)
+                        .let { if (it >= 0) it else 0 }
+                    NoctuaSegmentedFilter(
+                        options = timeoutLabels,
+                        selectedIndex = selectedTimeoutIndex,
+                        onOptionSelected = { index -> onAutoLockChanged(timeoutValues[index]) }
                     )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
 
-                val timeoutOptions = listOf(
-                    0L to "Inmediato",
-                    60_000L to "1 min",
-                    300_000L to "5 min",
-                    NotesUiState.AUTO_LOCK_DISABLED_MS to "Desactivado"
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    timeoutOptions.forEach { (timeoutMs, label) ->
-                        val selected = settings.autoLockTimeoutMs == timeoutMs
-                        FilterChip(
-                            selected = selected,
-                            onClick = { onAutoLockChanged(timeoutMs) },
-                            label = { Text(label) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = colors.primary.copy(alpha = 0.18f),
-                                selectedLabelColor = colors.textPrimary,
-                                labelColor = colors.textSecondary
+                NoctuaSurfaceDivider(startIndent = 16.dp)
+
+                NoctuaListRow(
+                    title = "Anti-capturas (FLAG_SECURE)",
+                    subtitle = "Impide capturas de pantalla, grabación y miniaturas en apps recientes.",
+                    icon = Icons.Rounded.Screenshot,
+                    iconTint = colors.primary,
+                    trailingControl = {
+                        Switch(
+                            checked = settings.flagSecureEnabled,
+                            onCheckedChange = { enabled ->
+                                haptics.subtlePress()
+                                onFlagSecureChanged(enabled)
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onPrimary,
+                                checkedTrackColor = colors.primary
                             )
                         )
                     }
-                }
-            }
-
-            NoctuaCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Screenshot,
-                        contentDescription = null,
-                        tint = colors.primary
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Anti-capturas (FLAG_SECURE)",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = "Impide capturas de pantalla, grabación y miniaturas en apps recientes.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                    }
-                    Switch(
-                        checked = settings.flagSecureEnabled,
-                        onCheckedChange = onFlagSecureChanged,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = colors.onPrimary,
-                            checkedTrackColor = colors.primary
-                        )
-                    )
-                }
-            }
-
-            NoctuaCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VisibilityOff,
-                        contentDescription = null,
-                        tint = colors.primary
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Modo Anti-Miradas",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = if (antiPeepingSupported) {
-                                "Detecta 100% offline con la cámara frontal si hay 2 o más rostros mirando tu pantalla y la oscurece al instante. Nota: al activarlo consume un poco más de batería y muestra el indicador verde de cámara."
-                            } else {
-                                "Requiere cámara frontal compatible en este dispositivo."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                    }
-                    Switch(
-                        checked = settings.antiPeepingEnabled && antiPeepingSupported,
-                        onCheckedChange = { wantEnable ->
-                            if (!wantEnable) {
-                                onAntiPeepingChanged(false)
-                            } else if (antiPeepingSupported) {
-                                val hasPermission = ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.CAMERA
-                                ) == PackageManager.PERMISSION_GRANTED
-                                if (hasPermission) {
-                                    onAntiPeepingChanged(true)
-                                } else {
-                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                                }
-                            }
-                        },
-                        enabled = antiPeepingSupported || settings.antiPeepingEnabled,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = colors.onPrimary,
-                            checkedTrackColor = colors.primary
-                        )
-                    )
-                }
-            }
-
-            SettingsSectionLabel(title = "Modo Discreto (Ocultar ícono)")
-
-            NoctuaCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VisibilityOff,
-                        contentDescription = null,
-                        tint = colors.primary
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Camuflar ícono y nombre de la app",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = "El lanzador de Android puede tardar 1 a 2 segundos en refrescar el nuevo ícono y nombre.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DiscreetIconMode.entries.forEach { mode ->
-                        val selected = discreetMode == mode
-                        val optionIcon = when (mode) {
-                            DiscreetIconMode.DEFAULT -> Icons.Rounded.Shield
-                            DiscreetIconMode.CALCULATOR -> Icons.Rounded.Calculate
-                            DiscreetIconMode.UTILITY -> Icons.Rounded.Schedule
-                        }
-                        val subtitle = when (mode) {
-                            DiscreetIconMode.DEFAULT -> "Muestra el escudo y pluma oficial de Pluma."
-                            DiscreetIconMode.CALCULATOR -> "Aparece en tu pantalla como 'Calculadora' con ícono gris neutro."
-                            DiscreetIconMode.UTILITY -> "Aparece en tu pantalla como 'Utilidades' con ícono de reloj neutro."
-                        }
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    if (discreetMode != mode) {
-                                        DiscreetIconManager.applyMode(context, mode)
-                                        discreetMode = mode
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar(
-                                                "Ícono cambiado a ${mode.label}"
-                                            )
-                                        }
-                                    }
-                                },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (selected) {
-                                colors.primary.copy(alpha = 0.14f)
-                            } else {
-                                colors.surfaceElevated
-                            },
-                            border = BorderStroke(
-                                width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) colors.primary else colors.border
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = optionIcon,
-                                    contentDescription = null,
-                                    tint = if (selected) colors.primary else colors.textSecondary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = mode.label,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = colors.textPrimary
-                                    )
-                                    Text(
-                                        text = subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.textSecondary
-                                    )
-                                }
-                                if (selected) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = "Seleccionado",
-                                        tint = colors.primary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            SettingsSectionLabel(title = "Respaldo cifrado (.noctuanotes)")
-
-            NoctuaCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "Exporta o restaura tus notas y categorías protegidas con contraseña mediante PBKDF2-HMAC-SHA256 y AES-256-GCM.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-
-                NoctuaPrimaryButton(
-                    text = "Exportar respaldo cifrado",
-                    onClick = { showExportPassphraseDialog = true },
-                    enabled = !isProcessingBackup,
-                    modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                NoctuaSurfaceDivider(startIndent = 16.dp)
 
-                OutlinedButton(
-                    onClick = {
-                        openDocumentLauncher.launch(arrayOf("application/octet-stream", "*/*"))
+                NoctuaListRow(
+                    title = "Modo Anti-Miradas",
+                    subtitle = if (antiPeepingSupported) {
+                        "Detecta 100% offline con la cámara frontal si hay 2 o más rostros mirando tu pantalla y la oscurece al instante."
+                    } else {
+                        "Requiere cámara frontal compatible en este dispositivo."
                     },
-                    enabled = !isProcessingBackup,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, colors.border)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.FileDownload,
-                        contentDescription = null,
-                        tint = colors.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
+                    icon = Icons.Rounded.VisibilityOff,
+                    iconTint = colors.primary,
+                    trailingControl = {
+                        Switch(
+                            checked = settings.antiPeepingEnabled && antiPeepingSupported,
+                            onCheckedChange = { wantEnable ->
+                                if (!wantEnable) {
+                                    haptics.subtlePress()
+                                    onAntiPeepingChanged(false)
+                                } else if (antiPeepingSupported) {
+                                    val hasPermission = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.CAMERA
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (hasPermission) {
+                                        haptics.securityConfirm()
+                                        onAntiPeepingChanged(true)
+                                    } else {
+                                        haptics.subtlePress()
+                                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                    }
+                                }
+                            },
+                            enabled = antiPeepingSupported || settings.antiPeepingEnabled,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onPrimary,
+                                checkedTrackColor = colors.primary
+                            )
+                        )
+                    }
+                )
+                if (antiPeepingSupported) {
                     Text(
-                        text = "Importar respaldo (.noctuanotes)",
-                        color = colors.textPrimary,
-                        style = MaterialTheme.typography.labelLarge
+                        text = "Nota: al activarlo consume un poco más de batería y muestra el indicador verde de cámara.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textMuted,
+                        modifier = Modifier.padding(start = 50.dp, end = 16.dp, bottom = 12.dp)
                     )
                 }
             }
 
-            SettingsSectionLabel(title = "Acerca de")
+            NoctuaSectionHeader(title = "Modo Discreto (Ocultar ícono)")
 
-            NoctuaCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CloudOff,
-                        contentDescription = null,
-                        tint = colors.primary
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Pluma · 100% Offline",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = "Sin permiso INTERNET, sin analítica y sin respaldo en la nube automático.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
+            Text(
+                text = "El lanzador de Android puede tardar 1 a 2 segundos en refrescar el nuevo ícono y nombre.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
+            )
+
+            NoctuaGroupedSurface(modifier = Modifier.fillMaxWidth()) {
+                DiscreetIconMode.entries.forEachIndexed { index, mode ->
+                    if (index > 0) {
+                        NoctuaSurfaceDivider(startIndent = 50.dp)
                     }
-                    NoctuaBadge(text = "AES-256")
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                OutlinedButton(
-                    onClick = onReplayOnboarding,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, colors.border)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Replay,
-                        contentDescription = null,
-                        tint = colors.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(
-                        text = "Volver a ver recorrido guiado",
-                        color = colors.textPrimary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedButton(
-                    onClick = onOpenBrandStudio,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.55f))
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = colors.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(
-                        text = "Estudio de Intros Noctua (8 apps)",
-                        color = colors.textPrimary,
-                        style = MaterialTheme.typography.labelLarge
+                    val selected = discreetMode == mode
+                    val optionIcon = when (mode) {
+                        DiscreetIconMode.DEFAULT -> Icons.Rounded.Shield
+                        DiscreetIconMode.CALCULATOR -> Icons.Rounded.Calculate
+                        DiscreetIconMode.UTILITY -> Icons.Rounded.Schedule
+                    }
+                    val subtitle = when (mode) {
+                        DiscreetIconMode.DEFAULT -> "Muestra el escudo y pluma oficial de Pluma."
+                        DiscreetIconMode.CALCULATOR -> "Aparece en tu pantalla como 'Calculadora' con ícono gris neutro."
+                        DiscreetIconMode.UTILITY -> "Aparece en tu pantalla como 'Utilidades' con ícono de reloj neutro."
+                    }
+                    NoctuaListRow(
+                        title = mode.label,
+                        subtitle = subtitle,
+                        icon = optionIcon,
+                        iconTint = if (selected) colors.primary else colors.textSecondary,
+                        trailingControl = if (selected) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "Seleccionado",
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            if (discreetMode != mode) {
+                                haptics.subtlePress()
+                                DiscreetIconManager.applyMode(context, mode)
+                                discreetMode = mode
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        "Ícono cambiado a ${mode.label}"
+                                    )
+                                }
+                            }
+                        }
                     )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Previsualiza y graba las 8 animaciones de marca del ecosistema Noctua para tus videos y presentaciones.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textMuted
+            }
+
+            NoctuaSectionHeader(title = "Respaldo cifrado (.noctuanotes)")
+
+            NoctuaGroupedSurface(modifier = Modifier.fillMaxWidth()) {
+                NoctuaListRow(
+                    title = "Exportar respaldo cifrado",
+                    subtitle = "Protegido con PBKDF2-HMAC-SHA256 y AES-256-GCM.",
+                    icon = Icons.Rounded.FileUpload,
+                    iconTint = colors.primary,
+                    onClick = {
+                        if (!isProcessingBackup) {
+                            showExportPassphraseDialog = true
+                        }
+                    }
                 )
+                NoctuaSurfaceDivider(startIndent = 50.dp)
+                NoctuaListRow(
+                    title = "Importar respaldo (.noctuanotes)",
+                    subtitle = "Restaura notas y categorías desde un archivo cifrado.",
+                    icon = Icons.Rounded.FileDownload,
+                    iconTint = colors.primary,
+                    onClick = {
+                        if (!isProcessingBackup) {
+                            openDocumentLauncher.launch(arrayOf("application/octet-stream", "*/*"))
+                        }
+                    }
+                )
+            }
 
-                Spacer(modifier = Modifier.height(10.dp))
+            NoctuaSectionHeader(title = "Acerca de")
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Info,
-                        contentDescription = null,
-                        tint = colors.textMuted,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = "by Noctua Security · soporte@noctuasecurity.org",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.textMuted
-                    )
-                }
+            NoctuaGroupedSurface(modifier = Modifier.fillMaxWidth()) {
+                NoctuaListRow(
+                    title = "Pluma · 100% Offline",
+                    subtitle = "Sin permiso INTERNET, sin analítica ni nube automática.",
+                    icon = Icons.Rounded.CloudOff,
+                    iconTint = colors.primary,
+                    trailingControl = { NoctuaBadge(text = "AES-256") }
+                )
+                NoctuaSurfaceDivider(startIndent = 50.dp)
+                NoctuaListRow(
+                    title = "Volver a ver recorrido guiado",
+                    icon = Icons.Rounded.Replay,
+                    iconTint = colors.primary,
+                    onClick = onReplayOnboarding
+                )
+                NoctuaSurfaceDivider(startIndent = 50.dp)
+                NoctuaListRow(
+                    title = "Estudio de Intros Noctua (9 apps)",
+                    subtitle = "Previsualiza y graba las animaciones de marca del ecosistema.",
+                    icon = Icons.Rounded.PlayArrow,
+                    iconTint = colors.primary,
+                    onClick = onOpenBrandStudio
+                )
+                NoctuaSurfaceDivider(startIndent = 50.dp)
+                NoctuaListRow(
+                    title = "Acerca de y Soporte",
+                    subtitle = "Diagnóstico local, FAQ, privacidad y contacto.",
+                    icon = Icons.Rounded.Info,
+                    iconTint = colors.primary,
+                    hapticOnClick = true,
+                    onClick = onOpenAbout
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -870,8 +668,10 @@ fun NotesSettingsScreen(
                     }
                     isProcessingBackup = false
                     result.onSuccess { count ->
+                        haptics.securityConfirm()
                         snackbarHostState.showSnackbar("Respaldo importado: $count nota(s)")
                     }.onFailure {
+                        haptics.caution()
                         snackbarHostState.showSnackbar("Contraseña incorrecta o archivo inválido")
                     }
                 }
@@ -880,17 +680,6 @@ fun NotesSettingsScreen(
     }
 }
 
-@Composable
-private fun SettingsSectionLabel(title: String) {
-    val colors = NoctuaThemeTokens.colors
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = colors.primary,
-        modifier = Modifier.padding(horizontal = 4.dp)
-    )
-}
 
 @Composable
 private fun BackupPassphraseDialog(
@@ -1033,6 +822,7 @@ private fun BackupPassphraseDialog(
         confirmButton = {
             TextButton(
                 enabled = canSubmit,
+                modifier = Modifier.noctuaPressScale(enabled = canSubmit),
                 onClick = {
                     val chars = passphrase.toCharArray()
                     passphrase = ""

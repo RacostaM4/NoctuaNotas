@@ -48,6 +48,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +80,10 @@ import com.noctuasilens.core.design.NoctuaBadge
 import com.noctuasilens.core.design.NoctuaCard
 import com.noctuasilens.core.design.NoctuaPrimaryButton
 import com.noctuasilens.core.design.NoctuaThemeTokens
+import com.noctuasilens.core.design.designsystem.NoctuaPersonality
+import com.noctuasilens.core.design.designsystem.noctuaHardShadow
+import com.noctuasilens.core.design.designsystem.noctuaPressScale
+import com.noctuasilens.core.design.designsystem.rememberNoctuaHaptics
 import com.noctuasilens.notas.domain.model.NoteAccentColor
 import com.noctuasilens.notas.domain.model.NoteCategory
 import com.noctuasilens.notas.domain.model.NoteDocument
@@ -105,6 +110,7 @@ fun NotesHomeScreen(
     onClearStatusMessage: () -> Unit = {}
 ) {
     val colors = NoctuaThemeTokens.colors
+    val haptics = rememberNoctuaHaptics()
     val snackbarHostState = remember { SnackbarHostState() }
 
     var showCreateCategoryDialog by remember { mutableStateOf(false) }
@@ -127,73 +133,108 @@ fun NotesHomeScreen(
     }
 
     Scaffold(
-        containerColor = colors.background,
+        containerColor = Color.Transparent,
         contentColor = colors.textPrimary,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.background,
-                    titleContentColor = colors.textPrimary,
-                    actionIconContentColor = colors.textPrimary
-                ),
-                title = {
-                    Column {
-                        Text(
-                            text = "Pluma",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shield,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(13.dp)
-                            )
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = colors.textPrimary,
+                        actionIconContentColor = colors.textPrimary
+                    ),
+                    title = {
+                        Column {
                             Text(
-                                text = "Bóveda cifrada · Offline",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.textMuted
+                                text = "Pluma",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary
                             )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Shield,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "Bóveda cifrada · Offline",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textMuted
+                                )
+                            }
                         }
-                    }
-                },
-                actions = {
-                    if (uiState.settings.biometricLockEnabled) {
-                        IconButton(onClick = onLockNow) {
+                    },
+                    actions = {
+                        if (uiState.settings.biometricLockEnabled) {
+                            IconButton(onClick = onLockNow) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Lock,
+                                    contentDescription = "Bloquear bóveda ahora",
+                                    tint = colors.primary
+                                )
+                            }
+                        }
+                        IconButton(onClick = onOpenSettings) {
                             Icon(
-                                imageVector = Icons.Rounded.Lock,
-                                contentDescription = "Bloquear bóveda ahora",
-                                tint = colors.primary
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = "Ajustes",
+                                tint = colors.textPrimary
                             )
                         }
                     }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Ajustes",
-                            tint = colors.textPrimary
-                        )
-                    }
-                }
-            )
+                )
+                HorizontalDivider(
+                    color = colors.subtleDivider,
+                    thickness = NoctuaThemeTokens.surfaceStyle.dividerThickness
+                )
+            }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onCreateNote,
-                containerColor = colors.primary,
-                contentColor = colors.onPrimary,
-                shape = RoundedCornerShape(16.dp)
+            val isManga = NoctuaThemeTokens.personality == NoctuaPersonality.MANGA
+            val shapes = NoctuaThemeTokens.shapes
+            val surfaceStyle = NoctuaThemeTokens.surfaceStyle
+            Box(
+                modifier = if (surfaceStyle.hasHardShadow) {
+                    Modifier.padding(end = surfaceStyle.shadowOffsetX, bottom = surfaceStyle.shadowOffsetY)
+                } else {
+                    Modifier
+                }
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "Nueva nota"
-                )
+                FloatingActionButton(
+                    onClick = {
+                        haptics.subtlePress()
+                        onCreateNote()
+                    },
+                    modifier = Modifier
+                        .noctuaHardShadow(
+                            offsetX = surfaceStyle.shadowOffsetX,
+                            offsetY = surfaceStyle.shadowOffsetY,
+                            cornerRadius = shapes.surfaceRadius,
+                            color = colors.hardShadow
+                        )
+                        .then(
+                            if (isManga) {
+                                Modifier.border(surfaceStyle.borderWidth, colors.border, shapes.surface)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .noctuaPressScale(),
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary,
+                    shape = shapes.surface
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Nueva nota"
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -207,9 +248,9 @@ fun NotesHomeScreen(
                 onValueChange = onSearchQueryChange,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = NoctuaThemeTokens.spacing.screenHorizontal, vertical = 6.dp),
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = NoctuaThemeTokens.shapes.control,
                 placeholder = {
                     Text(
                         text = "Buscar en notas y checklists...",
@@ -265,8 +306,8 @@ fun NotesHomeScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
+                        start = NoctuaThemeTokens.spacing.screenHorizontal,
+                        end = NoctuaThemeTokens.spacing.screenHorizontal,
                         top = 8.dp,
                         bottom = 96.dp
                     ),
@@ -390,7 +431,7 @@ private fun CategoryChipsRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = NoctuaThemeTokens.spacing.screenHorizontal),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -434,9 +475,10 @@ private fun CategoryChipsRow(
             Surface(
                 modifier = Modifier
                     .height(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .noctuaPressScale(pressedScale = 0.96f)
+                    .clip(NoctuaThemeTokens.shapes.control)
                     .clickable(onClick = onAddCategoryClick),
-                shape = RoundedCornerShape(12.dp),
+                shape = NoctuaThemeTokens.shapes.control,
                 color = colors.surfaceElevated,
                 border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.55f))
             ) {
@@ -488,12 +530,13 @@ private fun CategoryChip(
     Surface(
         modifier = Modifier
             .height(40.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .noctuaPressScale(pressedScale = 0.96f)
+            .clip(NoctuaThemeTokens.shapes.control)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
             ),
-        shape = RoundedCornerShape(12.dp),
+        shape = NoctuaThemeTokens.shapes.control,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor)
     ) {
@@ -578,7 +621,7 @@ private fun NoteSummaryCard(
     NoctuaCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .noctuaPressScale(pressedScale = 0.985f)
             .clickable(onClick = onClick),
         contentPadding = PaddingValues(0.dp)
     ) {
@@ -766,7 +809,7 @@ private fun AttachmentMetaChip(
     val colors = NoctuaThemeTokens.colors
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
+        shape = NoctuaThemeTokens.shapes.micro,
         color = colors.surfaceElevated,
         border = BorderStroke(1.dp, colors.border)
     ) {

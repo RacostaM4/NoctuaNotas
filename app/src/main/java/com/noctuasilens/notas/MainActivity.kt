@@ -39,6 +39,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.noctuasilens.core.design.NoctuaTheme
 import com.noctuasilens.core.design.branding.NoctuaAppBrand
 import com.noctuasilens.core.design.branding.NoctuaBrandShowcase
+import com.noctuasilens.core.design.designsystem.NoctuaAboutConfig
+import com.noctuasilens.core.design.designsystem.NoctuaAboutScreen
+import com.noctuasilens.core.design.designsystem.NoctuaFaqItem
+import com.noctuasilens.core.design.designsystem.NoctuaHalftoneBackground
+import com.noctuasilens.core.design.designsystem.NoctuaHaptics
 import com.noctuasilens.core.security.AuthResult
 import com.noctuasilens.core.security.BiometricLockHelper
 import com.noctuasilens.core.security.SecureScreenEffect
@@ -126,10 +131,13 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            NoctuaTheme(mode = uiState.settings.themeMode) {
+            NoctuaTheme(
+                mode = uiState.settings.themeMode,
+                personality = uiState.settings.personality
+            ) {
                 SecureScreenEffect(enabled = uiState.settings.flagSecureEnabled)
 
-                Box(modifier = Modifier.fillMaxSize()) {
+                NoctuaHalftoneBackground(modifier = Modifier.fillMaxSize()) {
                     when {
                         showSplash -> {
                             NotesSplashScreen(
@@ -148,11 +156,16 @@ class MainActivity : FragmentActivity() {
                                     subtitle = "Autentícate para acceder a tu bóveda cifrada"
                                 ) { result ->
                                     when (result) {
-                                        AuthResult.Success -> viewModel.unlockVault()
+                                        AuthResult.Success -> {
+                                            NoctuaHaptics.securityConfirm(this@MainActivity)
+                                            viewModel.unlockVault()
+                                        }
                                         AuthResult.Cancelled -> {
+                                            NoctuaHaptics.caution(this@MainActivity)
                                             lockStatusMessage = "Autenticación cancelada"
                                         }
                                         is AuthResult.Error -> {
+                                            NoctuaHaptics.caution(this@MainActivity)
                                             lockStatusMessage = result.message
                                         }
                                     }
@@ -237,6 +250,7 @@ class MainActivity : FragmentActivity() {
                                         statusMessage = uiState.statusMessage,
                                         onClearStatusMessage = viewModel::clearStatusMessage,
                                         onThemeSelected = viewModel::updateTheme,
+                                        onPersonalitySelected = viewModel::updatePersonality,
                                         onBiometricChanged = viewModel::updateBiometricLock,
                                         onAutoLockChanged = viewModel::updateAutoLockTimeout,
                                         onFlagSecureChanged = viewModel::updateFlagSecure,
@@ -245,6 +259,7 @@ class MainActivity : FragmentActivity() {
                                         onImportBackup = viewModel::importBackupBytes,
                                         onReplayOnboarding = viewModel::replayOnboarding,
                                         onOpenBrandStudio = viewModel::openBrandStudio,
+                                        onOpenAbout = viewModel::openAbout,
                                         onBack = viewModel::closeSettings
                                     )
                                 }
@@ -254,6 +269,66 @@ class MainActivity : FragmentActivity() {
                                     NoctuaBrandShowcase(
                                         initialBrand = NoctuaAppBrand.PLUMA,
                                         onClose = viewModel::closeBrandStudio
+                                    )
+                                }
+
+                                ActiveScreen.ABOUT -> {
+                                    BackHandler { viewModel.closeAbout() }
+                                    val aboutConfig = remember {
+                                        NoctuaAboutConfig(
+                                            brand = NoctuaAppBrand.PLUMA,
+                                            appName = "Pluma",
+                                            versionName = "0.1.1-alpha",
+                                            versionCode = 2,
+                                            securityBadgeEs = "Nivel 1 · 100% Offline · AES-256-GCM · 0 red",
+                                            securityBadgeEn = "Level 1 · 100% Offline · AES-256-GCM · 0 network",
+                                            supportEmail = "soporte@noctuasecurity.org",
+                                            privacyPolicyUrl = "https://racostam4.github.io/NoctuaNotas/privacy.html",
+                                            repositoryUrl = "https://github.com/RacostaM4/NoctuaNotas",
+                                            faqsEs = listOf(
+                                                NoctuaFaqItem(
+                                                    "¿Cómo se protegen mis notas e imágenes?",
+                                                    "Cada nota, foto y nota de voz se cifra localmente con AES-256-GCM usando llaves protegidas por Android Keystore. Nada sale de tu teléfono."
+                                                ),
+                                                NoctuaFaqItem(
+                                                    "¿Cómo funciona el Modo Anti-Miradas?",
+                                                    "Usa la cámara frontal de forma 100% local en RAM para detectar si hay más de un rostro mirando la pantalla y la oscurece al instante. No guarda ni envía fotos."
+                                                ),
+                                                NoctuaFaqItem(
+                                                    "¿Qué pasa si olvido la contraseña de un respaldo .noctuanotes?",
+                                                    "Los respaldos usan PBKDF2-HMAC-SHA256 (310,000 iteraciones) y AES-256-GCM sin llaves maestras. Si pierdes tu contraseña, no es posible recuperar el archivo."
+                                                ),
+                                                NoctuaFaqItem(
+                                                    "¿Por qué no existe sincronización automática?",
+                                                    "Pluma no declara el permiso INTERNET para eliminar el riesgo de filtraciones en servidores externos."
+                                                )
+                                            ),
+                                            faqsEn = listOf(
+                                                NoctuaFaqItem(
+                                                    "How are my notes and images protected?",
+                                                    "Every note, photo, and voice memo is encrypted locally with AES-256-GCM using Android Keystore keys. Nothing leaves your phone."
+                                                ),
+                                                NoctuaFaqItem(
+                                                    "How does Anti-Peeping Mode work?",
+                                                    "It runs 100% locally in RAM with the front camera to detect multiple faces looking at your screen and blanks the view instantly. No photos are stored or sent."
+                                                ),
+                                                NoctuaFaqItem(
+                                                    "What if I forget a .noctuanotes backup password?",
+                                                    "Backups use PBKDF2-HMAC-SHA256 (310,000 iterations) and AES-256-GCM with no backdoor. If you lose the password, the file cannot be recovered."
+                                                ),
+                                                NoctuaFaqItem(
+                                                    "Why is there no automatic cloud sync?",
+                                                    "Pluma does not declare the INTERNET permission, eliminating cloud leak exposure."
+                                                )
+                                            )
+                                        )
+                                    }
+                                    NoctuaAboutScreen(
+                                        config = aboutConfig,
+                                        isEnglish = java.util.Locale.getDefault().language.equals("en", ignoreCase = true),
+                                        onBack = viewModel::closeAbout,
+                                        onReplayGuide = viewModel::replayOnboarding,
+                                        onOpenBrandStudio = viewModel::openBrandStudio
                                     )
                                 }
                             }
